@@ -1,0 +1,8 @@
+signing.keystore
+out/
+/clean-launcher.apk
+tv-address.txt
+log.txt
+setup-log.txt
+platform-tools/
+__pycache__/

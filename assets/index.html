@@ -64,6 +64,11 @@ svg,img{display:block;flex:none}
 #track{position:relative;height:8px;border-radius:4px;background:var(--track);margin:24px 0 16px;overflow:hidden}
 #fill{height:8px;width:1056px;background:var(--fg);transform-origin:0 0}
 #knob{position:absolute;left:20px;top:82px;width:24px;height:24px;border-radius:12px;background:var(--fg);will-change:transform}
+/* The timeline is thicker with a ringed knob while you are on it; a label shows where you'll land. */
+#track{transition:transform .16s}#play.line #track{transform:scaleY(1.6)}
+#play.line #knob{box-shadow:0 0 0 7px var(--pick),0 0 0 3px var(--fg)}
+#aim{position:absolute;left:32px;top:108px;width:120px;height:40px;border-radius:20px;justify-content:center!important;line-height:40px!important;font-size:25px!important;letter-spacing:0!important;font-weight:600;font-variant-numeric:tabular-nums;color:var(--on);background:var(--pill);opacity:0}
+.aiming #aim{opacity:1}.aiming .t{opacity:0}
 #play .t{font-size:23px;line-height:29px;letter-spacing:0;color:var(--soft);font-variant-numeric:tabular-nums}
 #cards{opacity:0;transition:opacity .2s;pointer-events:none}
 #cards.on{opacity:1}

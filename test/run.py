@@ -84,12 +84,25 @@ with sync_playwright() as p:
     # playback controls
     g = page(); calls(g); keys(g, 'down'); shot(g, 'p1-controls'); eq((T(g, '#p1'), T(g, '#p3'), g.evaluate("document.querySelector('.app.on').getAttribute('aria-label')")), ('Harbor Lights', g.evaluate('stamp(pos())'), 'Pause'), 'controls'); eq(T(g, '#p2')[:8], 'Ends at ', 'ends at')
     keys(g, 'ok'); eq((calls(g), g.evaluate("document.querySelector('.app.on').getAttribute('aria-label')"), T(g, '#p2')), (['control toggle'], 'Play', 'Paused'), 'pause'); keys(g, 'ok', 'left', 'ok'); eq(calls(g), ['control toggle', 'control back'], 'back 10'); eq(1488000 < g.evaluate('pos()') < 1496000, True, 'jumps at once')
-    keys(g, 'right', 'right', 'ok', 'right', 'ok', 'right', 'ok'); eq(calls(g), ['control forward', 'control next', 'control next'], 'forward, next'); keys(g, 'up'); eq(g.evaluate('mode'), 'bar', 'up closes'); shot(g, 'p2-after')
+    keys(g, 'right', 'right', 'ok', 'right', 'ok', 'right', 'ok'); eq(calls(g), ['control forward', 'control next', 'control next'], 'forward, next'); keys(g, 'up'); eq(g.evaluate('[mode,onLine].join()'), 'play,true', 'up to the timeline'); g.wait_for_timeout(100); keys(g, 'up'); eq(g.evaluate('mode'), 'bar', 'up again closes'); shot(g, 'p2-after')
     eq(g.evaluate("[...document.querySelectorAll('.ctl text')].map(e=>e.textContent)"), [], 'bar has no controls')
     for k in ('15', '30', 'mix'):
         g = page(skip=k); keys(g, 'down', 'left'); shot(g, 'p4-' + k); eq(g.evaluate("[...document.querySelectorAll('.ctl')].map(e=>e.textContent).join()"), ',' + {'15': '15,,15', '30': '30,,30', 'mix': '10,,30'}[k] + ',', 'only the numbers'); xs = "[...document.querySelectorAll('.ctl')].map(e=>e._t).join()"; a = g.evaluate(xs); keys(g, 'right', 'right'); eq(g.evaluate(xs), a, 'nothing moves')
-    g = page(theme='light', skip='15'); keys(g, 'down', 'right'); shot(g, 'p5-light'); keys(g, 'up'); eq(g.evaluate("widths.every(w=>w>0)"), True, 'names measured again')
+    g = page(theme='light', skip='15'); keys(g, 'down', 'right'); shot(g, 'p5-light'); keys(g, 'back'); eq(g.evaluate("widths.every(w=>w>0)"), True, 'names measured again')
     g = page(now=dict(p=Y, state=3, act=6, pos=-1, dur=0, n='Live', e='')); keys(g, 'down'); eq(g.evaluate('controls().map(c=>c.id)'), ['toggle'], 'live has only pause'); shot(g, 'p3-live'); g = page(now={}); keys(g, 'down'); eq(g.evaluate('mode'), 'bar', 'nothing to control')
+    # scrubbing
+    tap = lambda g, *k: [(g.evaluate('k=>key(k)', x), g.wait_for_timeout(230)) for x in k]
+    g = page(skip='15'); keys(g, 'down', 'up'); calls(g); shot(g, 's1-line'); p0 = g.evaluate('pos()'); eq(g.evaluate("document.querySelector('#pill').classList.contains('on')"), False, 'buttons let go')
+    tap(g, 'right', 'right'); eq(round(g.evaluate('aim') - p0, -3) in (30000, 31000), True, 'two taps'); shot(g, 's2-aim'); eq((calls(g), T(g, '#aim') == T(g, '#p3')), ([], True), 'not yet'); g.wait_for_timeout(1000); c = calls(g); eq((len(c), c[0][:5], g.evaluate('aim')), (1, 'seek ', None), 'lands by itself'); eq(28000 < g.evaluate('pos()') - p0 < 34000, True, 'and is there')
+    p0 = g.evaluate('pos()')
+    for _ in range(25): g.evaluate("key('right')"); g.wait_for_timeout(100)
+    a = g.evaluate('aim'); eq(a - p0 > 600000, True, 'holding goes faster'); shot(g, 's3-far'); keys(g, 'ok'); c = calls(g); eq(c, ['seek ' + str(round(a))], 'OK goes there'); g.wait_for_timeout(1000); eq(calls(g), [], 'only once')
+    for _ in range(60): g.evaluate("key('right')"); g.wait_for_timeout(20)
+    eq(g.evaluate('aim'), 3643598 - 3000, 'never past the end'); shot(g, 's4-end'); keys(g, 'back'); eq((g.evaluate('[aim,mode,onLine].join()'), calls(g)), (',play,true', []), 'back cancels'); g.wait_for_timeout(1000); eq(calls(g), [], 'really')
+    for _ in range(80): g.evaluate("key('left')"); g.wait_for_timeout(20)
+    eq(g.evaluate('aim'), 0, 'nor before the start'); shot(g, 's5-start'); keys(g, 'back', 'ok'); eq(calls(g), ['control toggle'], 'OK pauses when not moving'); keys(g, 'down'); eq(g.evaluate("[mode,onLine,document.querySelector('.app.on').getAttribute('aria-label')].join()"), 'play,false,Play', 'down to the buttons')
+    keys(g, 'up', 'up'); eq(g.evaluate('[mode,onLine].join()'), 'play,true', 'holding Up stops at the timeline'); tap(g, 'left'); keys(g, 'home'); eq(g.evaluate('[mode,onLine].join()'), 'bar,false', 'home'); g.wait_for_timeout(900); eq(calls(g), [], 'home forgets it')
+    g = page(theme='light'); keys(g, 'down', 'up'); tap(g, 'left'); shot(g, 's6-light'); g = page(now=dict(p=Y, state=3, act=6, pos=-1, dur=0, n='Live', e='')); keys(g, 'down', 'up'); eq(g.evaluate('mode'), 'bar', 'live has no timeline')
     # remote buttons
     g = page(); keys(g, 'up', 'down', 'down', 'ok', *['down'] * 9, 'ok'); shot(g, 'k1-empty'); eq((g.evaluate('mode'), g.evaluate('learning')), ('keys', True), 'listening'); keys(g, 'ok', 'down', 'up'); calls(g)
     g.evaluate("learned(297,'KEYCODE_FEATURED_APP_1')"); g.evaluate("learned(174,'KEYCODE_BOOKMARK')"); keys(g, 'down', 'ok'); eq(T(g, '.note'), 'What should App button 1 do?', 'ask'); shot(g, 'k2-choose'); keys(g, 'down', 'down', 'right', 'ok'); eq(g.evaluate("st.keys['297']") != '', True, 'assigned'); keys(g, 'up', 'ok', 'right', 'ok'); eq(g.evaluate("st.keys['174']"), '#back', 'a job'); shot(g, 'k3-list')

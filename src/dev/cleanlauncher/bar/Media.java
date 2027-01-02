@@ -46,6 +46,14 @@ public class Media extends NotificationListenerService {
         }
         return true;
     }
+    /** To a place on the timeline. */
+    static boolean seek(Context c, String front, long to) {
+        MediaController m = best(c, front);
+        if (m == null) return false;
+        Log.add("SEEK to " + to + " in " + m.getPackageName());
+        m.getTransportControls().seekTo(Logic.skip(0, to, length(m)));
+        return true;
+    }
     /** Tells one episode from the next. */
     static String id(MediaController m) {
         MediaMetadata d = m.getMetadata();

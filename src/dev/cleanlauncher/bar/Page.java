@@ -153,6 +153,7 @@ class Page extends WebView {
         @JavascriptInterface public boolean open(String p) { return openApp(p); }
         @JavascriptInterface public boolean goTo(String p) { return swapApp(p); }
         @JavascriptInterface public boolean control(String what) { return Media.control(c, over ? Bar.front : "", what); }
+        @JavascriptInterface public boolean seek(double to) { return Media.seek(c, over ? Bar.front : "", (long) to); }
         /** While on, the next spare button pressed is reported to the page instead of doing anything. */
         @JavascriptInterface public void learn(boolean on) { Bar.learning = on; }
         @JavascriptInterface public void keep() { ui.post(new Runnable() { @Override public void run() { Bar b = Bar.live; if (b != null) b.keepWatching(); } }); }

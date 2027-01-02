@@ -200,6 +200,21 @@ function press(id) {
   const r = (id === 'back' || id === 'forward') && $('.app.on .ring2'); if (r) r.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${id === 'back' ? -50 : 50}deg)` }, { transform: 'rotate(0)' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 let hush = 0, fell = 0; // fell: when holding Down last ran off a list, so it doesn't run on into playback
+// ---- scrubbing: Up from the buttons, then Left and Right. Holding goes faster the longer you hold. ----
+let onLine = false, upAt = 0, aim = null, run = 0, lastMove = 0, landing = 0;
+const canScrub = () => { const n = playing(); return !!n && can(256) && n.dur > 0 && pos() >= 0; };
+function line0(on) { onLine = on; upAt = performance.now(); aim = null; clearTimeout(landing); }
+function scrub(back) {
+  const n = playing(), t = performance.now(); run = t - lastMove < 180 ? run + 1 : 0; lastMove = t;
+  const tap = jump(back) * 1000, far = run < 3 ? tap : run < 9 ? 30000 : run < 20 ? 60000 : 120000, step = Math.min(far, Math.max(tap, n.dur / 40));
+  aim = Math.min(Math.max(0, n.dur - 3000), Math.max(0, (aim == null ? pos() : aim) + (back ? -step : step)));
+  clearTimeout(landing); landing = setTimeout(land, 900); draw();
+}
+/** Goes there: on OK, or once you have stopped moving. */
+function land() {
+  clearTimeout(landing); const n = playing(), to = aim; aim = null; if (!n || to == null || mode !== 'play') return;
+  N.seek(Math.round(to)); read = performance.now(); n.pos = to; hush = performance.now() + 2000; draw();
+}
 const stamp = (ms) => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 
 // ---- drawing ----
@@ -219,7 +234,7 @@ function drawApps(sub) {
   const home = small() ? $('#slim') : $('#low'); if ($('#apps').parentNode !== home) home.appendChild($('#apps'));
   if (html($('#marks'), h) && !play) widths = [...$('#marks').children].map((e) => e.lastChild.offsetWidth);
   if (play) ctl = Math.min(ctl, list.length - 1);
-  const on = play ? ctl : sub || walled() ? -1 : at, wide = (i) => play ? 68 : 20 + 36 + 14 + widths[i] + 26, gap = play ? 26 : 8;
+  const on = play ? (onLine ? -1 : ctl) : sub || walled() ? -1 : at, wide = (i) => play ? 68 : 20 + 36 + 14 + widths[i] + 26, gap = play ? 26 : 8;
   let x = play ? Math.round((1080 - list.length * 68 - (list.length - 1) * gap) / 2) : 0;
   [...$('#marks').children].forEach((e, i) => {
     e.classList.toggle('on', i === on); move(e, x + (play ? 12 : i === on ? 20 : 16), 0);
@@ -252,7 +267,7 @@ function drawDeck() {
 function drawPanel() {
   let h;
   if (mode === 'play') {
-    html($('#inner'), '<div id="play"><div><span class="cut" id="p1"></span><span id="p2"></span></div><div id="track" style="display:block"><div id="fill"></div></div><div class="t"><span id="p3"></span><span id="p4"></span></div><div id="knob"></div></div>');
+    html($('#inner'), '<div id="play"><div><span class="cut" id="p1"></span><span id="p2"></span></div><div id="track" style="display:block"><div id="fill"></div></div><div class="t"><span id="p3"></span><span id="p4"></span></div><div id="knob"></div><div id="aim"></div></div>');
     return (playing() || {}).dur > 0 ? 152 : 82;
   }
   if (mode === 'apps') {
@@ -365,9 +380,11 @@ function tick() {
   const n = seen(), p = pos(n);
   const e = mode === 'play' && n;
   if (e) {
-    const f = n.dur > 0 && p >= 0 ? Math.min(1, p / n.dur) : 0;
-    text($('#p1'), n.n || nameOf(n.p)); $('#p1').classList.toggle('long', $('#p1').textContent.length > 48); $('#p1').classList.toggle('longer', $('#p1').textContent.length > 66); text($('#p2'), n.dur > 0 && p >= 0 ? (n.state === 2 ? 'Paused' : 'Ends at ' + clock(n.dur - p)) : n.state === 2 ? 'Paused' : '');
-    $('#fill').style.transform = `scaleX(${f})`; $('#knob').style.transform = `translateX(${1056 * f}px)`; text($('#p3'), stamp(p)); text($('#p4'), '-' + stamp(n.dur - p));
+    const at0 = aim == null ? p : aim, f = n.dur > 0 && at0 >= 0 ? Math.min(1, at0 / n.dur) : 0;
+    $('#play').classList.toggle('line', onLine); $('#play').classList.toggle('aiming', aim != null);
+    if (aim != null) { text($('#aim'), stamp(aim)); $('#aim').style.transform = `translateX(${Math.round(Math.min(936, Math.max(0, 1056 * f - 60)))}px)`; }
+    text($('#p1'), n.n || nameOf(n.p)); $('#p1').classList.toggle('long', $('#p1').textContent.length > 48); $('#p1').classList.toggle('longer', $('#p1').textContent.length > 66); text($('#p2'), n.dur > 0 && p >= 0 ? (n.state === 2 ? 'Paused' : 'Ends at ' + clock(n.dur - at0)) : n.state === 2 ? 'Paused' : '');
+    $('#fill').style.transform = `scaleX(${f})`; $('#knob').style.transform = `translateX(${1056 * f}px)`; text($('#p3'), stamp(at0)); text($('#p4'), '-' + stamp(n.dur - at0));
   }
   if (small()) text($('#slim p'), slimText());
   const moving = mode === 'move';
@@ -496,12 +513,22 @@ function act(k, keep) {
     else if (k === 'up') { mode = 'list'; row = 0; from = 0; draw(); quick(320); watch('list', 300); }
     else if (k === 'ok') pick(barApps()[at]);
     else if (k === 'hold') grab();
-    else if (k === 'down' && playing() && performance.now() - fell > 500) { mode = 'play'; ctl = Math.max(0, controls().findIndex((c) => c.id === 'toggle')); draw(); quick(320); }
+    else if (k === 'down' && playing() && performance.now() - fell > 500) { mode = 'play'; line0(false); ctl = Math.max(0, controls().findIndex((c) => c.id === 'toggle')); draw(); quick(320); }
     else if (k === 'back' && OVER) leave();
     else if (k === 'home' && OVER) { if (st.twice === 'swap' && st.prev) { const ok = N.swap(); if (!ok) console.log('swap failed'); } leave(); }
     return;
   }
+  if (mode === 'play' && onLine) {
+    if (!canScrub()) { line0(false); return draw(); }
+    if (k === 'left' || k === 'right') return scrub(k === 'left');
+    if (k === 'ok') return aim == null ? press('toggle') : land();
+    if (k === 'back' && aim != null) { aim = null; clearTimeout(landing); return draw(); }
+    if (k === 'down') { if (aim != null) land(); line0(false); return draw(); }
+    if (k === 'up' && performance.now() - upAt < 450) return; // still holding Up
+    if (k === 'up' || k === 'back' || k === 'home') { if (aim != null && k === 'up') land(); line0(false); mode = 'bar'; draw(); } return;
+  }
   if (mode === 'play') {
+    if (k === 'up' && canScrub()) { line0(true); return draw(); }
     const l = controls(); if (k === 'left' || k === 'right') { ctl = keep(ctl + (k === 'left' ? -1 : 1), l.length - 1); return draw(); }
     if (k === 'ok') return press(l[ctl].id); if (k === 'up' || k === 'back' || k === 'home') { mode = 'bar'; draw(); } return;
   }

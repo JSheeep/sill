@@ -59,17 +59,21 @@ svg,img{display:block;flex:none}
 .key{width:80px;height:42px;border-radius:21px;display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:600;background:var(--line)}
 .row.sel .key{background:var(--pill);color:var(--on)}
 .row span.r{display:flex;align-items:center;gap:14px}
-#play{padding:14px 18px 0}
-#play>div{display:flex;justify-content:space-between;gap:30px;font-size:32px;line-height:38px;letter-spacing:-.02em;white-space:nowrap}
-#track{position:relative;height:8px;border-radius:4px;background:var(--track);margin:24px 0 16px;overflow:hidden}
-#fill{height:8px;width:1056px;background:var(--fg);transform-origin:0 0}
-#knob{position:absolute;left:20px;top:82px;width:24px;height:24px;border-radius:12px;background:var(--fg);will-change:transform}
-/* The timeline is thicker with a ringed knob while you are on it; a label shows where you'll land. */
-#track{transition:transform .16s}#play.line #track{transform:scaleY(1.6)}
-#play.line #knob{box-shadow:0 0 0 7px var(--pick),0 0 0 3px var(--fg)}
-#aim{position:absolute;left:32px;top:108px;width:120px;height:40px;border-radius:20px;justify-content:center!important;line-height:40px!important;font-size:25px!important;letter-spacing:0!important;font-weight:600;font-variant-numeric:tabular-nums;color:var(--on);background:var(--pill);opacity:0}
-.aiming #aim{opacity:1}.aiming .t{opacity:0}
-#play .t{font-size:23px;line-height:29px;letter-spacing:0;color:var(--soft);font-variant-numeric:tabular-nums}
+/* Playback, in the same bar: times at the sides, the line along the bottom. On the line, the buttons give way to it. */
+#play{position:absolute;inset:0;opacity:0;transition:opacity .16s;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.playing #play{opacity:1}.playing #side{opacity:0}
+#p3,#p2{position:absolute;top:0;line-height:100px;font-size:28px;white-space:nowrap;transition:opacity .12s}
+#p3{left:32px;max-width:330px}#p2{right:32px}
+#base{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--track)}
+#line{position:absolute;inset:0;opacity:0;transition:opacity .16s}
+.online #line{opacity:1}.online #apps,.online #p3,.online #p2,.online #base{opacity:0}.online #prog{opacity:0!important}
+#track{position:absolute;left:32px;top:76px;width:1056px;height:10px;border-radius:5px;background:var(--track);overflow:hidden}
+#fill{height:10px;width:1056px;background:var(--fg);transform-origin:0 0}
+#knob{position:absolute;left:19px;top:68px;width:26px;height:26px;border-radius:13px;background:var(--fg)}
+#aim,#end{position:absolute;top:14px;height:42px;line-height:42px;font-size:27px;white-space:nowrap}
+#aim{left:32px;width:130px;border-radius:21px;text-align:center;font-weight:600;color:var(--on);background:var(--pill)}
+#end{right:32px;color:var(--soft);transition:opacity .12s}#end.hide{opacity:0}
+#apps{transition:opacity .16s}
 #cards{opacity:0;transition:opacity .2s;pointer-events:none}
 #cards.on{opacity:1}
 #cards .veil{background:#000;opacity:.72}
@@ -152,5 +156,5 @@ svg,img{display:block;flex:none}
 <div id="bar"><div id="sheet"><div class="wash"></div><div id="inner"></div></div>
 <div id="low"><div class="wash"></div><div id="rule"></div><div id="apps"><div id="pill"><i></i><i></i><i></i></div><div id="marks"></div></div>
 <div id="side"><div id="now"><b class="cut"></b><p class="cut"></p></div><div id="nap"></div><div id="sky"></div><span id="clock"></span></div>
-<div id="msg" role="alert"></div><div id="prog"></div></div></div><div id="cards" class="full"><div class="full veil"></div><div id="deck"></div></div></div></div>
+<div id="play"><div id="base"></div><span class="cut" id="p3"></span><span id="p2"></span><div id="line"><div id="track"><div id="fill"></div></div><div id="knob"></div><span id="aim"></span><span id="end"></span></div></div><div id="msg" role="alert"></div><div id="prog"></div></div></div><div id="cards" class="full"><div class="full veil"></div><div id="deck"></div></div></div></div>
 <script src="data.js"></script><script src="app.js"></script></body></html>

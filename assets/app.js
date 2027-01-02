@@ -185,7 +185,7 @@ function choose(k) { choosing = k; openApps(); const i = grid.indexOf(st.keys[k]
 const can = (bit) => ((playing() || {}).act & bit) !== 0;
 function controls() {
   const n = playing() || {}, seek = can(256) && n.dur > 0, show = /S\d+.*E\d+/.test(n.e || '');
-  return [seek && { id: 'start', n: 'Start over', d: 'M18 5l-9 7 9 7z M6 5v14' }, seek && { id: 'back', n: `Back ${jump(1)} seconds`, svg: skipIcon(1) },
+  return [seek && { id: 'back', n: `Back ${jump(1)} seconds`, svg: skipIcon(1) },
     { id: 'toggle', n: n.state === 2 ? 'Play' : 'Pause', d: n.state === 2 ? 'M8 5l11 7-11 7z' : 'M8 5v14 M16 5v14' }, seek && { id: 'forward', n: `Forward ${jump(0)} seconds`, svg: skipIcon(0) }, can(32) && { id: 'next', n: show ? 'Next episode' : 'Next', d: 'M6 5l9 7-9 7z M18 5v14' }].filter(Boolean);
 }
 function press(id) {
@@ -193,7 +193,7 @@ function press(id) {
   N.control(id);
   // Show the change now; the app's own answer follows.
   const p = pos(); read = performance.now(); if (p >= 0) n.pos = p;
-  if (id === 'toggle') n.state = n.state === 2 ? 3 : 2; if (id === 'start') n.pos = 0;
+  if (id === 'toggle') n.state = n.state === 2 ? 3 : 2; 
   if (id === 'back') n.pos = Math.max(0, p - jump(1) * 1000); if (id === 'forward') n.pos = Math.min(n.dur - 3000, p + jump(0) * 1000);
   hush = performance.now() + 1500; draw();
   // The ring turns the way you skipped.
@@ -235,8 +235,11 @@ function drawApps(sub) {
   if (html($('#marks'), h) && !play) widths = [...$('#marks').children].map((e) => e.lastChild.offsetWidth);
   if (play) ctl = Math.min(ctl, list.length - 1);
   const on = play ? (onLine ? -1 : ctl) : sub || walled() ? -1 : at, wide = (i) => play ? 68 : 20 + 36 + 14 + widths[i] + 26, gap = play ? 26 : 8;
-  let x = play ? Math.round((1080 - list.length * 68 - (list.length - 1) * gap) / 2) : 0;
+  // Play and pause sit in the very middle; Next goes off to the right so it doesn't push them.
+  const mid = play ? list.findIndex((c) => c.id === 'toggle') : 0;
+  let x = play ? 540 - 34 - mid * 94 : 0;
   [...$('#marks').children].forEach((e, i) => {
+    if (play && list[i].id === 'next') x += 40;
     e.classList.toggle('on', i === on); move(e, x + (play ? 12 : i === on ? 20 : 16), 0);
     if (i === on) { const w = wide(i), [l, m, r] = $('#pill').children; move(l, x, 0); move(m, x + 33, 0, (w - 66) / 100); move(r, x + w - 68, 0); }
     x += (i === on ? wide(i) : 68) + gap;
@@ -266,10 +269,6 @@ function drawDeck() {
 }
 function drawPanel() {
   let h;
-  if (mode === 'play') {
-    html($('#inner'), '<div id="play"><div><span class="cut" id="p1"></span><span id="p2"></span></div><div id="track" style="display:block"><div id="fill"></div></div><div class="t"><span id="p3"></span><span id="p4"></span></div><div id="knob"></div><div id="aim"></div></div>');
-    return (playing() || {}).dur > 0 ? 152 : 82;
-  }
   if (mode === 'apps') {
     const on = pinned(), at4 = Math.floor(tile / 4);
     if (at4 < first) first = at4; if (at4 > first + 3) first = at4 - 3;
@@ -350,8 +349,9 @@ let up = false, learning = false;
 /** Which of the two bars is on screen, if any. */
 function place2() { const s = small(), show = up && mode !== 'cards'; $('#bar').classList.toggle('on', show && !s); $('#slim').classList.toggle('on', show && s); }
 function draw() {
-  const sub = ['list', 'settings', 'apps', 'play', 'keys', 'zip'].includes(mode) && !walled(), c = tint();
+  const sub = ['list', 'settings', 'apps', 'keys', 'zip'].includes(mode) && !walled(), c = tint();
   document.body.classList.toggle('light', st.theme === 'light');
+  document.body.classList.toggle('playing', mode === 'play'); document.body.classList.toggle('online', mode === 'play' && onLine);
   drawApps(sub);
   $('#bar').classList.toggle('warn', ['warn', 'thanks', 'wake'].includes(mode));
   if (c !== tinted) { tinted = c; wash(); $('#sheet').style.background = c; $('#low').style.background = c; $('#slim').style.background = c; }
@@ -380,11 +380,9 @@ function tick() {
   const n = seen(), p = pos(n);
   const e = mode === 'play' && n;
   if (e) {
-    const at0 = aim == null ? p : aim, f = n.dur > 0 && at0 >= 0 ? Math.min(1, at0 / n.dur) : 0;
-    $('#play').classList.toggle('line', onLine); $('#play').classList.toggle('aiming', aim != null);
-    if (aim != null) { text($('#aim'), stamp(aim)); $('#aim').style.transform = `translateX(${Math.round(Math.min(936, Math.max(0, 1056 * f - 60)))}px)`; }
-    text($('#p1'), n.n || nameOf(n.p)); $('#p1').classList.toggle('long', $('#p1').textContent.length > 48); $('#p1').classList.toggle('longer', $('#p1').textContent.length > 66); text($('#p2'), n.dur > 0 && p >= 0 ? (n.state === 2 ? 'Paused' : 'Ends at ' + clock(n.dur - at0)) : n.state === 2 ? 'Paused' : '');
-    $('#fill').style.transform = `scaleX(${f})`; $('#knob').style.transform = `translateX(${1056 * f}px)`; text($('#p3'), stamp(at0)); text($('#p4'), '-' + stamp(n.dur - at0));
+    const at0 = aim == null ? p : aim, long = n.dur > 0 && at0 >= 0, f = long ? Math.min(1, at0 / n.dur) : 0, ends = n.state === 2 ? 'Paused' : long ? 'Ends at ' + clock(n.dur - at0) : '';
+    text($('#p3'), long ? stamp(at0) : n.n || nameOf(n.p)); text($('#p2'), ends); $('#base').style.display = long ? '' : 'none';
+    if (onLine) { const x = Math.round(Math.min(926, Math.max(0, 1056 * f - 65))); text($('#aim'), stamp(at0)); text($('#end'), ends); $('#end').classList.toggle('hide', x > 640); $('#aim').style.transform = `translateX(${x}px)`; $('#fill').style.transform = `scaleX(${f})`; $('#knob').style.transform = `translateX(${1056 * f}px)`; }
   }
   if (small()) text($('#slim p'), slimText());
   const moving = mode === 'move';
@@ -394,7 +392,7 @@ function tick() {
   else if (moving) { title('Moving ' + nameOf(barApps()[at])); text($('#now p'), 'Left or Right, then OK'); }
   else if (n) { title(n.n || nameOf(n.p)); text($('#now p'), [n.state === 2 ? 'Paused' : '', left(n.dur, p) || (n.state === 2 ? '' : n.e || 'Playing')].filter(Boolean).join(' · ')); }
   const [d, q] = n ? [n.dur, p] : [0, 0];
-  $('#prog').style.opacity = e ? 0 : '';
+  $('#prog').style.opacity = '';
   $('#prog').style.transform = `scaleX(${d > 0 && q >= 0 ? Math.min(1, q / d) : 0})`;
   const nap = napLeft(); $('#nap').classList.toggle('on', !!nap);
   if (nap) html($('#nap'), line(G.sleep).replace(/32/g, '28') + `<span>${st.nap === 'end' ? 'At the end' : napText(nap)}</span>`);

@@ -184,9 +184,9 @@ function choose(k) { choosing = k; openApps(); const i = grid.indexOf(st.keys[k]
 // ---- playback ----
 const can = (bit) => ((playing() || {}).act & bit) !== 0;
 function controls() {
-  const n = playing() || {}, seek = can(256) && n.dur > 0, show = /S\d+.*E\d+/.test(n.e || '');
+  const n = playing() || {}, seek = can(256) && n.dur > 0;
   return [seek && { id: 'back', n: `Back ${jump(1)} seconds`, svg: skipIcon(1) },
-    { id: 'toggle', n: n.state === 2 ? 'Play' : 'Pause', d: n.state === 2 ? 'M8 5l11 7-11 7z' : 'M8 5v14 M16 5v14' }, seek && { id: 'forward', n: `Forward ${jump(0)} seconds`, svg: skipIcon(0) }, can(32) && { id: 'next', n: show ? 'Next episode' : 'Next', d: 'M6 5l9 7-9 7z M18 5v14' }].filter(Boolean);
+    { id: 'toggle', n: n.state === 2 ? 'Play' : 'Pause', d: n.state === 2 ? 'M8 5l11 7-11 7z' : 'M8 5v14 M16 5v14' }, seek && { id: 'forward', n: `Forward ${jump(0)} seconds`, svg: skipIcon(0) }].filter(Boolean);
 }
 function press(id) {
   const n = playing(); if (!n) return;
@@ -235,11 +235,10 @@ function drawApps(sub) {
   if (html($('#marks'), h) && !play) widths = [...$('#marks').children].map((e) => e.lastChild.offsetWidth);
   if (play) ctl = Math.min(ctl, list.length - 1);
   const on = play ? (onLine ? -1 : ctl) : sub || walled() ? -1 : at, wide = (i) => play ? 68 : 20 + 36 + 14 + widths[i] + 26, gap = play ? 26 : 8;
-  // Play and pause sit in the very middle; Next goes off to the right so it doesn't push them.
+  // Play and pause sit in the very middle.
   const mid = play ? list.findIndex((c) => c.id === 'toggle') : 0;
   let x = play ? 540 - 34 - mid * 94 : 0;
   [...$('#marks').children].forEach((e, i) => {
-    if (play && list[i].id === 'next') x += 40;
     e.classList.toggle('on', i === on); move(e, x + (play ? 12 : i === on ? 20 : 16), 0);
     if (i === on) { const w = wide(i), [l, m, r] = $('#pill').children; move(l, x, 0); move(m, x + 33, 0, (w - 66) / 100); move(r, x + w - 68, 0); }
     x += (i === on ? wide(i) : 68) + gap;

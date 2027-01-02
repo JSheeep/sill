@@ -3,13 +3,13 @@ package dev.cleanlauncher.bar;
 import android.os.Handler;
 import android.view.KeyEvent;
 
-/** Turns button downs and ups into up/down/left/right/ok/hold/back, with repeats while a direction is held. */
+/** Turns button downs and ups into up/down/left/right/ok/hold/back, with repeats (up+, down+...) while a direction is held. */
 class Remote {
     interface Out { void key(String k); }
     private final Handler h = new Handler();
     private final Out out;
     private String moving; private boolean ok, held;
-    private final Runnable again = new Runnable() { @Override public void run() { if (moving != null) { out.key(moving); h.postDelayed(this, 120); } } };
+    private final Runnable again = new Runnable() { @Override public void run() { if (moving != null) { out.key(moving + "+"); h.postDelayed(this, 120); } } };
     private final Runnable hold = new Runnable() { @Override public void run() { held = true; out.key("hold"); } };
     Remote(Out o) { out = o; }
 

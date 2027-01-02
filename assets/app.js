@@ -200,12 +200,12 @@ function press(id) {
   const r = (id === 'back' || id === 'forward') && $('.app.on .ring2'); if (r) r.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${id === 'back' ? -50 : 50}deg)` }, { transform: 'rotate(0)' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 let hush = 0, fell = 0; // fell: when holding Down last ran off a list, so it doesn't run on into playback
-// ---- scrubbing: Up from the buttons, then Left and Right. Holding goes faster the longer you hold. ----
-let onLine = false, upAt = 0, aim = null, run = 0, lastMove = 0, landing = 0;
+// ---- scrubbing: Down from the buttons, then Left and Right. Holding goes faster the longer you hold. ----
+let onLine = false, aim = null, run = 0, landing = 0;
 const canScrub = () => { const n = playing(); return !!n && can(256) && n.dur > 0 && pos() >= 0; };
-function line0(on) { onLine = on; upAt = performance.now(); aim = null; clearTimeout(landing); }
+function line0(on) { onLine = on; aim = null; clearTimeout(landing); }
 function scrub(back) {
-  const n = playing(), t = performance.now(); run = t - lastMove < 180 ? run + 1 : 0; lastMove = t;
+  const n = playing(); run = rep ? run + 1 : 0;
   const tap = jump(back) * 1000, far = run < 3 ? tap : run < 9 ? 30000 : run < 20 ? 60000 : 120000, step = Math.min(far, Math.max(tap, n.dur / 40));
   aim = Math.min(Math.max(0, n.dur - 3000), Math.max(0, (aim == null ? pos() : aim) + (back ? -step : step)));
   clearTimeout(landing); landing = setTimeout(land, 900); draw();
@@ -480,7 +480,10 @@ function grab() {
 }
 
 // ---- the remote ----
+/** A "+" on the end means the button is being held, not pressed again. */
+let rep = false;
 function key(k) {
+  rep = k.endsWith('+'); if (rep) k = k.slice(0, -1);
   const keep = (n, max) => Math.min(max, Math.max(0, n));
   quick(200); touched = true;
   if (mode === 'off') return;
@@ -505,6 +508,7 @@ function act(k, keep) {
     return draw();
   }
   if (mode === 'bar') {
+    if (rep && (k === 'up' || k === 'down')) return;
     if (k === 'left' || k === 'right') { at = keep(at + (k === 'left' ? -1 : 1), barApps().length - 1); draw(); }
     else if (k === 'up' && !OVER && barApps()[at] === 'all' && st.pics !== 'off') openApps();
     else if (k === 'up') { mode = 'list'; row = 0; from = 0; draw(); quick(320); watch('list', 300); }
@@ -520,12 +524,13 @@ function act(k, keep) {
     if (k === 'left' || k === 'right') return scrub(k === 'left');
     if (k === 'ok') return aim == null ? press('toggle') : land();
     if (k === 'back' && aim != null) { aim = null; clearTimeout(landing); return draw(); }
-    if (k === 'down') { if (aim != null) land(); line0(false); return draw(); }
-    if (k === 'up' && performance.now() - upAt < 450) return; // still holding Up
-    if (k === 'up' || k === 'back' || k === 'home') { if (aim != null && k === 'up') land(); line0(false); mode = 'bar'; draw(); } return;
+    if (rep || k === 'down') return; // one press, one step
+    if (k === 'up') { if (aim != null) land(); line0(false); return draw(); }
+    if (k === 'back' || k === 'home') { line0(false); mode = 'bar'; draw(); } return;
   }
   if (mode === 'play') {
-    if (k === 'up' && canScrub()) { line0(true); return draw(); }
+    if (rep && (k === 'up' || k === 'down')) return;
+    if (k === 'down') { if (canScrub()) { line0(true); draw(); } return; }
     const l = controls(); if (k === 'left' || k === 'right') { ctl = keep(ctl + (k === 'left' ? -1 : 1), l.length - 1); return draw(); }
     if (k === 'ok') return press(l[ctl].id); if (k === 'up' || k === 'back' || k === 'home') { mode = 'bar'; draw(); } return;
   }

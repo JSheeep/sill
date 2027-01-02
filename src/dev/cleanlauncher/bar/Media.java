@@ -41,7 +41,7 @@ public class Media extends NotificationListenerService {
         else if (what.equals("start")) t.seekTo(0);
         else if (pos >= 0) {
             boolean back = what.equals("back");
-            int by = Logic.skipBy(Data.prefs(c).getString("skip", "mix"), back) * 1000;
+            int by = Logic.skipBy(Data.prefs(c).getString("skip", "15"), back) * 1000;
             t.seekTo(Logic.skip(pos, back ? -by : by, length(m)));
         }
         return true;

@@ -10,7 +10,7 @@ final class Logic {
     static boolean spare(int c) {
         return (c >= 289 && c <= 304) || (c >= 313 && c <= 316) || (c >= 183 && c <= 186) || (c >= 188 && c <= 203) || c == 284 || c == 165 || c == 172 || c == 174 || c == 175 || c == 176 || c == 178;
     }
-    /** Seconds to skip for the "Skip length" setting: "mix" is back 10, forward 30. */
+    /** Seconds to skip for the "Skip length" setting: "mix" is back 10, forward 30; 15 each way to begin with. */
     static int skipBy(String setting, boolean back) { return setting.equals("10") ? 10 : setting.equals("15") ? 15 : setting.equals("30") ? 30 : back ? 10 : 30; }
     /** Where a skip lands: inside the video, and not so close to the end that it finishes. */
     static long skip(long pos, long by, long length) { return Math.max(0, length > 0 ? Math.min(pos + by, Math.max(0, length - 3000)) : pos + by); }

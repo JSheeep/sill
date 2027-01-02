@@ -5,7 +5,7 @@ const OVER = N.over(), NAPS = ['off', '15', '30', '60', '90', 'end'];
 const FIRST = ['com.google.android.youtube.tv', 'com.nuvio.app', 'com.nuvio.tv', 'com.cbs.ott', 'com.amazon.amazonvideo.livingroom', 'com.netflix.ninja', 'org.jellyfin.androidtv', 'com.stremio.one', 'com.spotify.tv.android'];
 const MAX = 6;
 
-let st = { apps: [], shows: [], bar: [], now: {}, front: '', prev: '', sleepAt: 0, nap: 'off', twice: 'close', order: 'mine', used: {}, size: 'full', wake: 'back', keys: {}, picks: {}, last: {}, pics: 'new', ok: 'app', stay: '8', skip: 'mix', theme: 'show', sky: {}, ver: '', out: '' };
+let st = { apps: [], shows: [], bar: [], now: {}, front: '', prev: '', sleepAt: 0, nap: 'off', twice: 'close', order: 'mine', used: {}, size: 'full', wake: 'back', keys: {}, picks: {}, last: {}, pics: 'new', ok: 'app', stay: '8', skip: '15', theme: 'show', sky: {}, ver: '', out: '' };
 let mode = 'off', at = 0, row = 0, tile = 0, first = 0, read = 0; // mode: off, bar, move, list, settings, apps, play, keys, cards, warn, wake
 let heroApp = '', layer = 0, wanted = '';
 let ctl = 0, deck = [], choosing = '', from = 0;
@@ -164,7 +164,10 @@ function rows() {
 
 // ---- remote buttons ----
 const jump = (back) => st.skip === 'mix' ? (back ? 10 : 30) : +st.skip;
-const JOB_ICON = { '#none': 'M5 12a7 7 0 1 0 2.200-5.100 M5 4v4h4', '#back': 'M11 6l-6 6 6 6 M19 6l-6 6 6 6', '#forward': 'M5 6l6 6-6 6 M13 6l6 6-6 6', '#toggle': 'M8 5v14 M16 5v14', '#next': 'M6 5l9 7-9 7z M18 5v14', '#swap': 'M4 8h14l-4-4 M20 16H6l4 4' };
+/** A ring with an arrowhead and the number of seconds inside. */
+const skipIcon = (back) => `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" style="overflow:visible"><g class="ring2"><g${back ? ' transform="matrix(-1 0 0 1 24 0)"' : ''}><path d="M20.6 13A8.600 8.600 0 1 1 12 4.400h1" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><path d="M12.600 1.300l4.300 3.100-4.300 3.100z" fill="currentColor" stroke="currentColor" stroke-width=".8" stroke-linejoin="round"/></g></g><text x="12" y="16.400" text-anchor="middle" font-size="9.600" font-weight="700" letter-spacing="-.3" fill="currentColor">${jump(back)}</text></svg>`;
+const jobIcon = (j) => j === '#back' ? skipIcon(1) : j === '#forward' ? skipIcon(0) : line(JOB_ICON[j]);
+const JOB_ICON = { '#none': 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M6.500 6.500l11 11', '#toggle': 'M8 5v14 M16 5v14', '#next': 'M6 5l9 7-9 7z M18 5v14', '#swap': 'M4 8h14l-4-4 M20 16H6l4 4' };
 const JOBS = { '#none': 'Leave it alone', get '#back'() { return `Back ${jump(1)} sec`; }, get '#forward'() { return `Forward ${jump(0)} sec`; }, '#toggle': 'Pause or play', '#next': 'Next episode', '#swap': 'Swap to last app' };
 const jobName = (j) => !j ? JOBS['#none'] : JOBS[j] || nameOf(j);
 const names = {};
@@ -182,8 +185,8 @@ function choose(k) { choosing = k; openApps(); const i = grid.indexOf(st.keys[k]
 const can = (bit) => ((playing() || {}).act & bit) !== 0;
 function controls() {
   const n = playing() || {}, seek = can(256) && n.dur > 0, show = /S\d+.*E\d+/.test(n.e || '');
-  return [seek && { id: 'start', n: 'Start over', d: 'M5 12a7 7 0 1 0 2.200-5.100 M5 4v4h4' }, seek && { id: 'back', n: `Back ${jump(1)} seconds`, d: 'M11 6l-6 6 6 6 M19 6l-6 6 6 6' },
-    { id: 'toggle', n: n.state === 2 ? 'Play' : 'Pause', d: n.state === 2 ? 'M8 5l11 7-11 7z' : 'M8 5v14 M16 5v14' }, seek && { id: 'forward', n: `Forward ${jump(0)} seconds`, d: 'M5 6l6 6-6 6 M13 6l6 6-6 6' }, can(32) && { id: 'next', n: show ? 'Next episode' : 'Next', d: 'M6 5l9 7-9 7z M18 5v14' }].filter(Boolean);
+  return [seek && { id: 'start', n: 'Start over', d: 'M18 5l-9 7 9 7z M6 5v14' }, seek && { id: 'back', n: `Back ${jump(1)} seconds`, svg: skipIcon(1) },
+    { id: 'toggle', n: n.state === 2 ? 'Play' : 'Pause', d: n.state === 2 ? 'M8 5l11 7-11 7z' : 'M8 5v14 M16 5v14' }, seek && { id: 'forward', n: `Forward ${jump(0)} seconds`, svg: skipIcon(0) }, can(32) && { id: 'next', n: show ? 'Next episode' : 'Next', d: 'M6 5l9 7-9 7z M18 5v14' }].filter(Boolean);
 }
 function press(id) {
   const n = playing(); if (!n) return;
@@ -193,6 +196,8 @@ function press(id) {
   if (id === 'toggle') n.state = n.state === 2 ? 3 : 2; if (id === 'start') n.pos = 0;
   if (id === 'back') n.pos = Math.max(0, p - jump(1) * 1000); if (id === 'forward') n.pos = Math.min(n.dur - 3000, p + jump(0) * 1000);
   hush = performance.now() + 1500; draw();
+  // The ring turns the way you skipped.
+  const r = (id === 'back' || id === 'forward') && $('.app.on .ring2'); if (r) r.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${id === 'back' ? -50 : 50}deg)` }, { transform: 'rotate(0)' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 let hush = 0, fell = 0; // fell: when holding Down last ran off a list, so it doesn't run on into playback
 const stamp = (ms) => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
@@ -209,17 +214,17 @@ let widths = [], tinted = '';
 const small = () => st.size === 'small' && (mode === 'bar' || mode === 'move' || walled());
 function drawApps(sub) {
   const play = mode === 'play', list = play ? controls() : barApps();
-  const h = play ? list.map((c) => `<div class="app">${line(c.d).replace(/32/g, '36')}<span class="cut" style="max-width:340px">${c.n}</span></div>`).join('')
+  const h = play ? list.map((c) => `<div class="app ctl" aria-label="${c.n}">${c.svg ? c.svg.replace(/"32"/g, '"54"').replace('style="', 'style="margin:-5px;flex:none;') : line(c.d).replace(/"32"/g, '"44"')}</div>`).join('')
     : list.map((p) => `<div class="app">${mark(p, 36)}<span class="cut">${p === 'all' ? 'All apps' : esc(nameOf(p))}</span></div>`).join('');
   const home = small() ? $('#slim') : $('#low'); if ($('#apps').parentNode !== home) home.appendChild($('#apps'));
-  if (html($('#marks'), h)) widths = [...$('#marks').children].map((e) => e.lastChild.offsetWidth);
+  if (html($('#marks'), h) && !play) widths = [...$('#marks').children].map((e) => e.lastChild.offsetWidth);
   if (play) ctl = Math.min(ctl, list.length - 1);
-  const on = play ? ctl : sub || walled() ? -1 : at, wide = (i) => 20 + 36 + 14 + widths[i] + 26;
-  let x = 0;
+  const on = play ? ctl : sub || walled() ? -1 : at, wide = (i) => play ? 68 : 20 + 36 + 14 + widths[i] + 26, gap = play ? 26 : 8;
+  let x = play ? Math.round((1080 - list.length * 68 - (list.length - 1) * gap) / 2) : 0;
   [...$('#marks').children].forEach((e, i) => {
-    e.classList.toggle('on', i === on); move(e, x + (i === on ? 20 : 16), 0);
+    e.classList.toggle('on', i === on); move(e, x + (play ? 12 : i === on ? 20 : 16), 0);
     if (i === on) { const w = wide(i), [l, m, r] = $('#pill').children; move(l, x, 0); move(m, x + 33, 0, (w - 66) / 100); move(r, x + w - 68, 0); }
-    x += (i === on ? wide(i) : 68) + 8;
+    x += (i === on ? wide(i) : 68) + gap;
   });
   $('#pill').classList.toggle('on', on >= 0);
   // All the room beside the apps, as they are now.
@@ -253,7 +258,7 @@ function drawPanel() {
   if (mode === 'apps') {
     const on = pinned(), at4 = Math.floor(tile / 4);
     if (at4 < first) first = at4; if (at4 > first + 3) first = at4 - 3;
-    html($('#inner'), `<p class="note"></p><div id="grid"><div id="hl" style="width:268.5px;height:84px"></div><div id="roll">` + grid.map((p) => `<div class="tile">${JOBS[p] ? line(JOB_ICON[p]).replace(/32/g, '34') : mark(p, 34)}<span class="cut">${JOBS[p] || esc(nameOf(p))}</span>${!choosing && on.includes(p) ? '<i></i>' : ''}</div>`).join('') + '</div></div>');
+    html($('#inner'), `<p class="note"></p><div id="grid"><div id="hl" style="width:268.5px;height:84px"></div><div id="roll">` + grid.map((p) => `<div class="tile">${JOBS[p] ? jobIcon(p).replace(/32/g, '34') : mark(p, 34)}<span class="cut">${JOBS[p] || esc(nameOf(p))}</span>${!choosing && on.includes(p) ? '<i></i>' : ''}</div>`).join('') + '</div></div>');
     text($('.note'), choosing ? 'What should ' + keyName(choosing) + ' do?' : note || 'Hold OK to add an app to the bar or take it off');
     move($('#roll'), 0, -84 * first); move($('#hl'), tile % 4 * 274.5, (at4 - first) * 84); h = 400;
   } else if (mode === 'zip') {
